@@ -1,12 +1,12 @@
 import './game-focus.js';
-import {showResult} from './results.js?v=fireworks-local-1';
+import {showResult} from './results.js?v=result-guard-12';
 import './game-hud.js?v=angular-game-11';
 import {trackForLevel} from './tracks.js';
 import {impact, bindButtonHaptics} from './telegram.js?v=all-haptics-1';
 import {MusicPlayer,AssetCache} from './audio.js';
 import {preparedChart,nearest,judge,WINDOW,PERFECT_WINDOW} from './rhythm.js';
 import {starProgress,recordKey,tourMultiplier} from './scoring.js?v=hit-stars-1';
-import {readTheme,drawRoad,drawZone,drawNote,drawHold,drawSpark,laneAt,loadTileAssets,project} from './design/renderer.js?v=provided-notes-11';
+import {readTheme,drawRoad,drawZone,drawNote,drawHold,drawSpark,laneAt,loadTileAssets,project} from './design/renderer.js?v=light-notes-12';
 const $=id=>document.getElementById(id),root=$('game'),canvas=$('highway'),ctx=canvas.getContext('2d'),media=$('music'),music=new MusicPlayer(media),cache=new AssetCache();
 let w=0,h=0,theme,chart,notes=[],state='ready',score=0,combo=0,maxCombo=0,hits=0,offset=0,feedbackUntil=0,starting=false,loadRevision=0;
 const fromMap = new URLSearchParams(location.search).get('from') === 'map' && window.parent !== window;
@@ -119,13 +119,13 @@ function frame(now){requestAnimationFrame(frame);if(state==='paused'||state==='e
  if(state==='playing'){
   for(const n of notes){if(n.state==='pending'&&t-n.time>WINDOW){n.state='miss';miss('ПРОМАХ')}else if(n.state==='holding'){if(t>=n.end-.04)complete(n);else if(![...active.values()].includes(n.lane)&&t>(n.grace||0)){n.state='broken';miss('ОБРЫВ')}}}
   const beat=Math.min(3,Math.floor(music.currentTime*countdownRate));if(beat!==lastCountdownBeat){lastCountdownBeat=beat;impact(beat===3?'heavy':'light')}
-  if(music.currentTime>=duration)finish();$('countdown').textContent=music.currentTime<countdownDuration?String(Math.ceil(3-music.currentTime*countdownRate)):'';
+  if(music.currentTime>=duration)finish();const countdown=music.currentTime<countdownDuration?String(Math.ceil(3-music.currentTime*countdownRate)):'';if($('countdown').textContent!==countdown)$('countdown').textContent=countdown;
  }
  const shown=state==='ready'?[{lane:1,time:t+2,duration:0,state:'pending'},{lane:0,time:t+1.35,duration:0,state:'pending'},{lane:2,time:t+.8,duration:0,state:'pending'}]:notes;
  for(const n of [...shown].reverse()){if(!['pending','holding'].includes(n.state))continue;const delta=n.time-t;if(delta>theme.travel||delta<-.5&&n.state!=='holding')continue;const y=n.state==='holding'?theme.hit:theme.hit-delta/theme.travel*(theme.hit-theme.horizon);if(n.duration)drawHold(ctx,w,h,theme,n.lane,y,Math.max(theme.horizon,theme.hit-(n.end-t)/theme.travel*(theme.hit-theme.horizon)));if(n.state==='holding')drawPressedNote(n.lane,y,(now-n.pressedAt)/1000,{holding:true});else drawNote(ctx,w,h,theme,n.lane,y);}
  for(let i=pressedNotes.length-1;i>=0;i--){const n=pressedNotes[i],age=(now-n.at)/1000;if(age>.22||state!=='playing')pressedNotes.splice(i,1);else drawPressedNote(n.lane,n.y,age);}
  for(let i=sparks.length-1;i>=0;i--){const s=sparks[i],age=(now-s.at)/1000;if(age>.45)sparks.splice(i,1);else drawSpark(ctx,w,h,theme,s.lane,age)}
- if(now>feedbackUntil){$('judgment').style.opacity=1;$('judgment').textContent='Ваш счёт';$('judgment').style.color=''}const orbit=document.querySelector('#orbit');orbit.classList.toggle('counting',(state==='ready'||(state==='playing'||state==='paused')&&music.currentTime<countdownDuration));if(state==='ready')$('countdown').textContent='3';orbit.style.setProperty('--countdown-angle',`${(Math.max(0,music.currentTime)*countdownRate%1)*360}deg`);
+ if(feedbackUntil&&now>feedbackUntil){feedbackUntil=0;$('judgment').style.opacity=1;$('judgment').textContent='Ваш счёт';$('judgment').style.color=''}const orbit=document.querySelector('#orbit');orbit.classList.toggle('counting',(state==='ready'||(state==='playing'||state==='paused')&&music.currentTime<countdownDuration));if(state==='ready')$('countdown').textContent='3';if(music.currentTime<countdownDuration)orbit.style.setProperty('--countdown-angle',`${(Math.max(0,music.currentTime)*countdownRate%1)*360}deg`);
 }
 if (fromMap) {
   const mapLink = document.querySelector('a[href="levels.html"]');

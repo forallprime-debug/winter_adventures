@@ -30,7 +30,7 @@ export function noteGeometry(w,h,t,lane,y){
 }
 // The approved sprite already contains the complete ice face and realistic front edge.
 export const TILE_ASSET=new URL('../assets/ui/tiles/ice-slab.webp',import.meta.url).href;
-export const TILE_ASSETS=['lollipop','bauble','toy-tree'].map(name=>new URL(`../assets/ui/toy-notes/provided/${name}.webp`,import.meta.url).href);
+export const TILE_ASSETS=['lollipop','bauble','toy-tree'].map(name=>new URL(`../assets/ui/toy-notes/provided/${name}.webp?v=light-12`,import.meta.url).href);
 export const TILE_FILTERS=['none','none','none'];
 const slabImages=typeof Image==='undefined'?[]:TILE_ASSETS.map(src=>{const img=new Image();img.src=src;return img});
 export async function loadTileAssets(){
