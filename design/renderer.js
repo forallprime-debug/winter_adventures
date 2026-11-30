@@ -1,3 +1,4 @@
+import {NOTE_SPRITES} from './note-sprites.js?v=provided-11';
 // Shared by gameplay and UI-kit. Geometry is normalized to the screen.
 export function readTheme(element){
  const css=getComputedStyle(element),num=n=>Number(css.getPropertyValue('--'+n));
@@ -29,7 +30,7 @@ export function noteGeometry(w,h,t,lane,y){
 }
 // The approved sprite already contains the complete ice face and realistic front edge.
 export const TILE_ASSET=new URL('../assets/ui/tiles/ice-slab.webp',import.meta.url).href;
-export const TILE_ASSETS=['cyan','violet','pink'].map(c=>new URL(`../assets/ui/tiles/ice-${c}.webp?v=provided-5`,import.meta.url).href);
+export const TILE_ASSETS=['lollipop','bauble','toy-tree'].map(name=>new URL(`../assets/ui/toy-notes/provided/${name}.webp`,import.meta.url).href);
 export const TILE_FILTERS=['none','none','none'];
 const slabImages=typeof Image==='undefined'?[]:TILE_ASSETS.map(src=>{const img=new Image();img.src=src;return img});
 export async function loadTileAssets(){
@@ -77,7 +78,15 @@ function drawIceSprite(ctx,img,w,h,t,lane,y,alpha,holding){
 export function drawNote(ctx,w,h,t,lane,y,{holding=false,alpha=1}={}){
  const {p,scale,nh,nw,pts}=noteGeometry(w,h,t,lane,y),c=t.colors[lane],depth=Math.max(2,nh*.09);
  const image=tileSprite(lane);
- if(image){drawIceSprite(ctx,image,w,h,t,lane,y,alpha,holding);return}
+ if(image){
+  // User-approved sprites include their pose and ground shadow. Preserve both.
+  const cfg=NOTE_SPRITES,ratio=image.naturalHeight/image.naturalWidth;
+  const width=Math.min(p.width*cfg.widthInLane,p.width*cfg.maxHeightInLane/ratio),height=width*ratio;
+  ctx.save();ctx.globalAlpha=alpha;ctx.imageSmoothingEnabled=true;
+  if(holding){ctx.shadowColor=t.colors[lane];ctx.shadowBlur=9}
+  ctx.drawImage(image,p.x-width/2,p.y-height*cfg.anchorY,width,height);
+  ctx.restore();return;
+ }
  ctx.save();ctx.globalAlpha=alpha;ctx.shadowColor=c;ctx.shadowBlur=holding?22:10;
  ctx.translate(0,depth);polygon(ctx,pts,nh*.18);ctx.fillStyle=c+'99';ctx.fill();ctx.translate(0,-depth);
  polygon(ctx,pts,nh*.18);const g=ctx.createLinearGradient(0,p.y-nh/2,0,p.y+nh/2);g.addColorStop(0,'#effcff');g.addColorStop(.16,c+'dd');g.addColorStop(.55,c+'88');g.addColorStop(1,c+'ee');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#edfcff';ctx.lineWidth=1.5;ctx.stroke();ctx.shadowBlur=0;ctx.save();ctx.clip();

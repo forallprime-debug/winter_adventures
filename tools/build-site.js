@@ -13,7 +13,7 @@ for (const file of files) await cp(path.join(root, file), path.join(output, file
 await cp(path.join(root, 'design'), path.join(output, 'design'), {recursive: true});
 for (const directory of ['levels', 'winter', 'ui']) {
   await cp(path.join(root, 'assets', directory), path.join(output, 'assets', directory), {
-    recursive: true, filter: source => !source.endsWith('.png')
+    recursive: true, filter: source => !source.endsWith('.png') && !source.includes('/ui/gingerbread') && (!source.includes('/ui/toy-notes/') || source.endsWith('/provided') || source.includes('/ui/toy-notes/provided/'))
   });
 }
 await cp(path.join(root, 'assets/game-hud'), path.join(output, 'assets/game-hud'), {recursive:true});

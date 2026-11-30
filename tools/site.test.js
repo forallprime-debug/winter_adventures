@@ -25,7 +25,7 @@ test('Published map and game have all local entry-point dependencies', async () 
   assert.ok(Buffer.byteLength(map) < 1_100_000, 'Single-page map must stay under 1100 KB');
   assert.match(map, /telegram.org\/js\/telegram-web-app.js/);
   for (const file of ['game.html', 'levels.js', 'levels.css', 'telegram.js', 'forest-game.js',
-    'forest.css', 'game-hud.js', 'game-hud.css', 'assets/game-hud/progress-full.svg', 'assets/game-hud/progress-track.svg', 'assets/game-hud/ticks-uniform.svg', 'assets/game-hud/star.png', 'design/renderer.js', 'design/tokens.css', 'design/components.css',
+    'forest.css', 'game-hud.js', 'game-hud.css', 'assets/game-hud/progress-full.svg', 'assets/game-hud/progress-track.svg', 'assets/game-hud/ticks-uniform.svg', 'assets/game-hud/star.png', 'design/renderer.js', 'design/note-sprites.js', ...['lollipop','bauble','toy-tree'].map(n => `assets/ui/toy-notes/provided/${n}.webp`), 'design/tokens.css', 'design/components.css',
     'Music/duck-tales-90.m4a', 'assets/winter/landscape-tall.webp',
     ...['cyan', 'violet', 'pink'].map(c => `assets/ui/tiles/ice-${c}.webp`),
     ...['map', 'snowman', 'character', 'point-current', 'point-done', 'point-future', 'star'].map(n => `assets/levels/${n}.webp`)]) {
