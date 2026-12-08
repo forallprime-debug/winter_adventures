@@ -21,6 +21,10 @@ button { cursor: pointer; touch-action: manipulation; }
 .level-stars img:nth-child(3) { left: 37.19px; top: 1.84px; transform: rotate(14deg); }
 .level-point:focus-visible { outline: 2px solid white; outline-offset: 2px; border-radius: 50%; }
 @media (hover: hover) { .level-point:hover .ice { filter: brightness(1.08); } }
+body .level-point[data-state="done"] .ice { filter: url(#completed-level-ice); }
+@media (hover: hover) {
+  body .level-point[data-state="done"]:hover .ice { filter: url(#completed-level-ice) brightness(1.08); }
+}
 #character { position: absolute; left: 0; top: 0; width: 146px; height: 134px; pointer-events: none; z-index: 2; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

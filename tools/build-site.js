@@ -28,7 +28,7 @@ let map = (await readFile(path.join(root, 'levels.html'), 'utf8'))
   .replace('data-src="index.html?from=map', 'data-src="game.html?from=map');
 // Ship the map and all its artwork in one response, including the lock.
 const images = {};
-for (const name of ['map', 'map-bottom', 'play-button', 'character', 'snowman', 'point-current', 'point-future', 'point-done', 'star', 'star-idle', 'lock']) {
+for (const name of ['map', 'map-bottom', 'play-button-lime', 'character', 'snowman', 'point-current', 'point-future', 'point-done', 'star', 'star-idle', 'lock']) {
   const extension = name === 'lock' ? 'svg' : 'webp';
   const mime = name === 'lock' ? 'image/svg+xml' : 'image/webp';
   const data = await readFile(path.join(root, `assets/levels/${name}.${extension}`));

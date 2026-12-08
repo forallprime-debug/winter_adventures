@@ -173,7 +173,7 @@ new ResizeObserver(() => {
 }).observe(viewport);
 
 // Load the map before spending bandwidth on the game's music and textures.
-const mapAssets = ['map', 'map-bottom', 'play-button', 'character', 'snowman', 'point-current', 'point-future', 'point-done', 'star', 'star-idle', 'lock'];
+const mapAssets = ['map', 'map-bottom', 'play-button-lime', 'character', 'snowman', 'point-current', 'point-future', 'point-done', 'star', 'star-idle', 'lock'];
 let loadingMap = false;
 async function loadMap() {
   if (loadingMap) return;
@@ -207,7 +207,7 @@ async function loadMap() {
     document.querySelector('.map-bottom img').src = mapAsset('map-bottom');
     document.querySelector('.snowman').src = mapAsset('snowman');
     character.src = mapAsset('character');
-    playCurrent.querySelector('img').src = mapAsset('play-button');
+    playCurrent.querySelector('img').src = mapAsset('play-button-lime');
     playCurrent.disabled = false;
     render();
     document.body.classList.remove('map-pending');
