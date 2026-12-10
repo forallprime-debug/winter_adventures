@@ -9,10 +9,10 @@ const render = code.slice(code.indexOf('function renderScroll()'), code.indexOf(
 // Artwork must remain pinned regardless of pending wheel/touch inertia.
 for (const [progress, top] of [[.3, 0], [.7, -500]]) {
   test(`Cloud flight ${progress}: native scroll cannot shake the pinned artwork`, () => {
-    const context = vm.createContext({frame:0, geometry:{villageStart:1000,iceRange:500,villageRange:700},
+    const context = vm.createContext({frame:0, rootScroll:false, geometry:{villageStart:1000,iceRange:500,villageRange:700},
       viewport:{scrollTop:800}, autoFlight:{progress,scrollTop:800}, returnMotion:null,
       settledLocation:'village', cloudOffset:0, cloudsResting:false, visibleProgress:0,
-      PULL_FORWARD:.25,PULL_BACK:.75, active:'village', document:{body:{dataset:{}}},
+      PULL_FORWARD:.25,PULL_BACK:.75, active:'village', document:{body:{dataset:{}},documentElement:{classList:{toggle(){}}}},
       map:{style:{}},overlay:{dataset:{}},cover:{style:{}},reducedMotion:{matches:false},
       isAtCloudEdge:()=>true,smooth:()=>0,renderClouds(){}});
     vm.runInContext(render, context);
@@ -26,10 +26,10 @@ for (const [progress, top] of [[.3, 0], [.7, -500]]) {
 
 
 test('First location clamps overscroll before blank space can be painted', () => {
-  const context = vm.createContext({frame:0, geometry:{villageStart:1000,iceRange:500,villageRange:700},
+  const context = vm.createContext({frame:0, rootScroll:false, geometry:{villageStart:1000,iceRange:500,villageRange:700},
     viewport:{scrollTop:3000}, autoFlight:null, returnMotion:null,
     settledLocation:'village', cloudOffset:0, cloudsResting:true, visibleProgress:0,
-    PULL_FORWARD:.25,PULL_BACK:.75, active:'village', document:{body:{dataset:{}}},
+    PULL_FORWARD:.25,PULL_BACK:.75, active:'village', document:{body:{dataset:{}},documentElement:{classList:{toggle(){}}}},
     map:{style:{}},overlay:{dataset:{}},cover:{style:{}},reducedMotion:{matches:false},
     isAtCloudEdge:()=>false,smooth:()=>0,renderClouds(){}});
   vm.runInContext(render, context);
@@ -51,4 +51,21 @@ test('Browser mode scrolls the document while keeping map controls viewport-rela
   assert.equal(viewport.getBoundingClientRect().top,0);
   viewport.scrollTop=700;
   assert.equal(win.scrollY,700);
+});
+
+
+test('Idle browser map stays at its document origin rather than a sticky viewport', () => {
+  const context=vm.createContext({frame:0,rootScroll:true,
+    geometry:{villageStart:1000,iceRange:500,villageRange:700},
+    viewport:{scrollTop:1300},autoFlight:null,returnMotion:null,settledLocation:'village',
+    cloudOffset:0,cloudsResting:true,visibleProgress:0,PULL_FORWARD:.25,PULL_BACK:.75,active:'village',
+    document:{body:{dataset:{}},documentElement:{classList:{toggle(){}}}},map:{style:{}},
+    overlay:{dataset:{}},cover:{style:{}},reducedMotion:{matches:false},
+    isAtCloudEdge:()=>false,smooth:()=>0,renderClouds(){}});
+  vm.runInContext(render,context);
+  for(const scroll of [1100,1300,1700]) {
+    context.viewport.scrollTop=scroll;
+    vm.runInContext('renderScroll()',context);
+    assert.equal(context.map.style.top,'1000px');
+  }
 });

@@ -182,7 +182,8 @@ function renderScroll() {
     : Math.max(0, Math.min(y, geometry.iceRange)));
   // The sticky stage handles native scroll on the compositor. Compensating y
   // here would fight it between scroll events and produce visible shaking.
-  map.style.top = -localScroll + 'px';
+  document.documentElement.classList.toggle('clouds-moving', inFlight);
+  map.style.top = (rootScroll && !inFlight ? (name === 'village' ? geometry.villageStart : 0) : -localScroll) + 'px';
   overlay.hidden = !inFlight;
   overlay.dataset.phase = returnMotion ? 'returning' : !inFlight ? 'idle' : progress < .48 ? 'closing' : progress > .52 ? 'opening' : 'covered';
   overlay.dataset.progress = progress.toFixed(4);
@@ -342,6 +343,7 @@ preview.layout = ({scale, firstLayout}) => {
   const flight = height * 1.8;
   geometry = {scale, width:viewport.clientWidth, height, iceRange, villageRange, flight, villageStart: iceRange + flight};
   document.querySelector('.map-stage').style.height = height + 'px';
+  document.documentElement.style.setProperty('--map-stage-height', height + 'px');
   space.style.height = (iceRange + flight + villageRange + height) + 'px';
   space.style.setProperty('--map-height', space.style.height);
   if (firstLayout || !old) {

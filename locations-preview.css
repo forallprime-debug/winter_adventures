@@ -33,7 +33,7 @@ body[data-location=ice] .map-scene { transform: none; }
 
 /* Root scrolling lets Safari draw the map behind its own translucent toolbars.
    Safe-area padding belongs to controls, never to the artwork. */
-html.browser-map { height: auto; min-height: 100%; overflow: visible; background: #e5efff; }
+html.browser-map { height: auto; min-height: 100%; overflow: visible; background: #102b53; }
 .browser-map body { height: auto; min-height: 100%; overflow: visible; background: transparent; }
 .browser-map .location-frame { height: auto; overflow: visible; isolation: auto; }
 .browser-map .map-viewport { height: auto; overflow: visible; background: transparent; overscroll-behavior-y: none; }
@@ -41,3 +41,10 @@ html.browser-map { height: auto; min-height: 100%; overflow: visible; background
 .browser-map .map-snow { height: 100lvh; }
 .browser-map { scrollbar-width: none; }
 .browser-map::-webkit-scrollbar { display: none; }
+
+/* Outside cloud flights, artwork stays in document flow. Safari can then extend
+   the real scrolling scene under its glass, instead of sampling a sticky box. */
+.browser-map:not(.clouds-moving) .map-stage {
+  position: relative; height: 0 !important; overflow: visible; contain: none;
+}
+.browser-map.clouds-moving .map-stage { height: var(--map-stage-height) !important; }
