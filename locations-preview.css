@@ -33,12 +33,15 @@ body[data-location=ice] .map-scene { transform: none; }
 
 /* Root scrolling lets Safari draw the map behind its own translucent toolbars.
    Safe-area padding belongs to controls, never to the artwork. */
-html.browser-map { height: auto; min-height: 100%; overflow: visible; background: #102b53; }
-.browser-map body { height: auto; min-height: 100%; overflow: visible; background: transparent; }
+html.browser-map { height: auto; min-height: 100%; overflow: visible; background: transparent; }
+.browser-map body {
+  position: relative; height: auto; min-height: 100%; overflow: visible;
+  background: #102b53 var(--browser-map-art, none) center var(--browser-map-origin, 0px) / var(--browser-map-width, 100%) auto repeat-y;
+}
 .browser-map .location-frame { height: auto; overflow: visible; isolation: auto; }
 .browser-map .map-viewport { height: auto; overflow: visible; background: transparent; overscroll-behavior-y: none; }
 .browser-map .map-actions { background: transparent; }
-.browser-map .map-snow { height: 100lvh; }
+.browser-map .map-snow { position: absolute; height: var(--map-stage-height, 100dvh); }
 .browser-map { scrollbar-width: none; }
 .browser-map::-webkit-scrollbar { display: none; }
 
@@ -48,3 +51,14 @@ html.browser-map { height: auto; min-height: 100%; overflow: visible; background
   position: relative; height: 0 !important; overflow: visible; contain: none;
 }
 .browser-map.clouds-moving .map-stage { height: var(--map-stage-height) !important; }
+
+/* No viewport-constrained decorative layer in browser mode: these document
+   layers follow the visible window through one shared offset. */
+.browser-map .map-actions {
+  position: absolute; bottom: auto;
+  top: calc(var(--map-screen-y, 0px) + var(--map-stage-height, 100dvh) - var(--map-actions-height, 110px));
+}
+.browser-map .location-transition {
+  position: absolute; top: var(--map-screen-y, 0px); bottom: auto;
+  height: var(--map-stage-height, 100dvh);
+}

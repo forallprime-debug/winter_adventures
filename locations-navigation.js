@@ -153,6 +153,27 @@ function cloudOffsetWeight(y) {
   const pull = settledLocation === 'village' ? raw : 1 - raw;
   return 1 - smooth(0, PULL_FORWARD, pull);
 }
+let browserSurfaceKey = '';
+const snowfall = document.querySelector('.map-snow');
+const browserActions = document.querySelector('#map-actions');
+function renderBrowserSurface(name, y) {
+  const origin = name === 'village' ? geometry.villageStart : 0;
+  const key = `${name}:${geometry.width}:${geometry.height}:${origin}`;
+  if (key !== browserSurfaceKey) {
+    const art = preview.assets[name === 'village' ? 'map-bottom' : 'map-details'];
+    // Paint the real scene on the document canvas as well as on its interactive
+    // layer. Safari's obscured toolbar areas must not fall back to a flat color.
+    document.body.style.setProperty('--browser-map-art', `url("${art}")`);
+    document.body.style.setProperty('--browser-map-width', geometry.width + 'px');
+    document.body.style.setProperty('--browser-map-origin', origin + 'px');
+    document.body.style.setProperty('--map-actions-height', browserActions.getBoundingClientRect().height + 'px');
+    browserSurfaceKey = key;
+  }
+  // A full-screen fixed snow layer also qualifies for Safari's chrome tinting.
+  // Keep the same particles, but anchor their layer in the document instead.
+  document.body.style.setProperty('--map-screen-y', y + 'px');
+  snowfall.style.top = y + 'px';
+}
 function renderScroll() {
   frame = 0;
   if (!geometry) return;
@@ -195,6 +216,7 @@ function renderScroll() {
   }
   // Keep the map fully opaque and stable; swap it only under opaque clouds.
   map.style.opacity = '1';
+  if (rootScroll) renderBrowserSurface(name, y);
 
 }
 async function startAutoFlight(destination) {
@@ -346,6 +368,7 @@ preview.layout = ({scale, firstLayout}) => {
   document.documentElement.style.setProperty('--map-stage-height', height + 'px');
   space.style.height = (iceRange + flight + villageRange + height) + 'px';
   space.style.setProperty('--map-height', space.style.height);
+  if (rootScroll) renderBrowserSurface(currentLevel > 12 ? 'ice' : 'village', viewport.scrollTop);
   if (firstLayout || !old) {
     settledLocation = currentLevel > 12 ? 'ice' : 'village';
     viewport.scrollTop = targetForLevel(currentLevel);
