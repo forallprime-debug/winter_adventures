@@ -132,7 +132,7 @@ function cloudOffsetWeight(y) {
 function renderScroll() {
   frame = 0;
   if (!geometry) return;
-  const y = autoFlight?.scrollTop ?? viewport.scrollTop;
+  const y = viewport.scrollTop;
   const restingProgress = settledLocation === 'village' ? 0 : 1;
   // Never let a cancelled gesture's offset reveal clouds elsewhere on the map.
   const atEdge = isAtCloudEdge(y);
@@ -152,9 +152,8 @@ function renderScroll() {
   const localScroll = returnMotion?.mapScroll ?? (name === 'village'
     ? Math.max(0, y - geometry.villageStart)
     : Math.min(y, geometry.iceRange));
-  // The sticky stage handles native scroll on the compositor. Compensating y
-  // here would fight it between scroll events and produce visible shaking.
-  map.style.top = -localScroll + 'px';
+  // Pin each intact map at its edge during the flight; no stretched or invented seam.
+  map.style.top = (y - localScroll) + 'px';
   overlay.hidden = !inFlight;
   overlay.dataset.phase = returnMotion ? 'returning' : !inFlight ? 'idle' : progress < .48 ? 'closing' : progress > .52 ? 'opening' : 'covered';
   overlay.dataset.progress = progress.toFixed(4);
@@ -173,7 +172,7 @@ async function startAutoFlight(destination) {
   clearTimeout(returnTimer);
   const from = destination === 'ice' ? PULL_FORWARD : PULL_BACK;
   const to = destination === 'ice' ? 1 : 0;
-  autoFlight = {destination, progress:from, scrollTop:viewport.scrollTop};
+  autoFlight = {destination, progress:from};
   if (frame) { cancelAnimationFrame(frame); frame = 0; }
   endDrag();
   overlay.dataset.automatic = 'true';
@@ -307,7 +306,6 @@ preview.layout = ({scale, firstLayout}) => {
   const height = viewport.clientHeight;
   const iceRange = Math.max(0, locations.ice.height * scale - height);
   const villageRange = Math.max(0, locations.village.height * scale - height);
-  if (old && old.scale === scale && old.height === height && old.width === viewport.clientWidth) return;
   const flight = height * 1.8;
   geometry = {scale, width:viewport.clientWidth, height, iceRange, villageRange, flight, villageStart: iceRange + flight};
   space.style.height = (iceRange + flight + villageRange + height) + 'px';

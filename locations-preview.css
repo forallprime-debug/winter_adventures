@@ -21,8 +21,3 @@ body[data-location=ice] .map-scene { transform: none; }
 .cloud-plane { position:absolute; left:0; top:0; transform-origin:0 0; will-change:transform; pointer-events:none; backface-visibility:hidden; }
 .cloud-plane img { position:absolute; display:block; max-width:none; object-fit:cover; pointer-events:none; }
 .location-frame .map-viewport { transform:none; }
-
-/* Native scrolling must never be cancelled by a JS top=scrollTop write.
-   The browser pins this viewport-sized stage; JS moves only its artwork. */
-.map-stage { position: sticky; top: 0; height: var(--app-height, 100dvh); overflow: hidden; }
-.location-frame .level-map { will-change: top; }
