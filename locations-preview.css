@@ -26,37 +26,3 @@ body[data-location=ice] .map-scene { transform: none; }
    The browser pins this viewport-sized stage; JS moves only its artwork. */
 .map-stage { position: sticky; top: 0; height: var(--app-height, 100dvh); overflow: hidden; }
 .location-frame .level-map { will-change: top; }
-
-/* Safari/WebView must use the actual scroll viewport as the sticky container. */
-.location-frame .map-space { overflow: visible; }
-.map-stage { contain: layout paint; }
-
-/* Root scrolling lets Safari draw the map behind its own translucent toolbars.
-   Safe-area padding belongs to controls, never to the artwork. */
-html.browser-map { height: auto; min-height: 100%; overflow: visible; background: #102b53; }
-.browser-map body {
-  position: relative; height: auto; min-height: 100%; overflow: visible;
-  background: #102b53;
-}
-.browser-map .location-frame { height: auto; overflow: visible; isolation: auto; }
-.browser-map .map-viewport { height: auto; overflow: visible; background: transparent; overscroll-behavior-y: none; }
-.browser-map .map-actions { background: transparent; }
-.browser-map .map-snow { position: absolute; height: var(--map-stage-height, 100dvh); }
-.browser-map { scrollbar-width: none; }
-.browser-map::-webkit-scrollbar { display: none; }
-
-/* Outside cloud flights, artwork stays in document flow. Safari can then extend
-   the real scrolling scene under its glass, instead of sampling a sticky box. */
-.browser-map:not(.clouds-moving) .map-stage {
-  position: relative; height: 0 !important; overflow: visible; contain: none;
-}
-.browser-map.clouds-moving .map-stage { height: var(--map-stage-height) !important; }
-
-/* Decorative layers follow document scrolling; Play is pinned by CSS only. */
-.browser-map .map-actions {
-  position: fixed; bottom: 0; top: auto;
-}
-.browser-map .location-transition {
-  position: absolute; top: var(--map-screen-y, 0px); bottom: auto;
-  height: var(--map-stage-height, 100dvh);
-}

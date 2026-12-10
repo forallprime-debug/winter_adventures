@@ -1,28 +1,4 @@
-const mapViewport = document.querySelector('.map-viewport');
-// Safari extends root-scrolled artwork beneath its translucent browser chrome.
-// A nested overflow scroller instead leaves the document's solid background there.
-const inTelegram = Boolean(window.Telegram?.WebApp?.initData) || /(?:^|[&#])tgWebAppData=/.test(location.hash);
-const rootScroll = !inTelegram;
-document.documentElement.classList.toggle('browser-map', rootScroll);
-const viewport = rootScroll ? new Proxy(mapViewport, {
-  get(target, key) {
-    if (key === 'element') return target;
-    if (key === 'scrollTop') return window.scrollY;
-    if (key === 'scrollHeight') return document.documentElement.scrollHeight;
-    if (key === 'clientHeight') return window.innerHeight;
-    if (key === 'scrollTo') return options => window.scrollTo(options);
-    if (key === 'getBoundingClientRect') return () => ({top:0, left:target.getBoundingClientRect().left, height:window.innerHeight, width:target.clientWidth});
-    if (key === 'addEventListener') return (type, callback, options) =>
-      (type === 'scroll' ? window : target).addEventListener(type, callback, options);
-    const value = Reflect.get(target, key, target);
-    return typeof value === 'function' ? value.bind(target) : value;
-  },
-  set(target, key, value) {
-    if (key === 'scrollTop') { window.scrollTo({top:value, behavior:'instant'}); return true; }
-    return Reflect.set(target, key, value, target);
-  },
-}) : mapViewport;
-window.WinterMapPreview.viewport = viewport;
+const viewport = document.querySelector('.map-viewport');
 const map = document.querySelector('.level-map');
 const space = document.querySelector('.map-space');
 const overlay = document.querySelector('.location-transition');
@@ -153,20 +129,10 @@ function cloudOffsetWeight(y) {
   const pull = settledLocation === 'village' ? raw : 1 - raw;
   return 1 - smooth(0, PULL_FORWARD, pull);
 }
-const snowfall = document.querySelector('.map-snow');
-function renderBrowserLayers(y) {
-  // Only decorative layers follow document scrolling. Play stays CSS-fixed.
-  document.body.style.setProperty('--map-screen-y', y + 'px');
-  snowfall.style.top = y + 'px';
-}
 function renderScroll() {
   frame = 0;
   if (!geometry) return;
-  const maxScroll = geometry.villageStart + geometry.villageRange;
-  // Clamp both the gesture and the painted map: WebView rubber-banding and
-  // transformed descendants must never expose space below the first location.
-  if (!autoFlight && !returnMotion && viewport.scrollTop > maxScroll) viewport.scrollTop = maxScroll;
-  const y = autoFlight?.scrollTop ?? Math.max(0, Math.min(maxScroll, viewport.scrollTop));
+  const y = autoFlight?.scrollTop ?? viewport.scrollTop;
   const restingProgress = settledLocation === 'village' ? 0 : 1;
   // Never let a cancelled gesture's offset reveal clouds elsewhere on the map.
   const atEdge = isAtCloudEdge(y);
@@ -184,12 +150,11 @@ function renderScroll() {
   active = name;
   document.body.dataset.location = name;
   const localScroll = returnMotion?.mapScroll ?? (name === 'village'
-    ? Math.max(0, Math.min(geometry.villageRange, y - geometry.villageStart))
-    : Math.max(0, Math.min(y, geometry.iceRange)));
+    ? Math.max(0, y - geometry.villageStart)
+    : Math.min(y, geometry.iceRange));
   // The sticky stage handles native scroll on the compositor. Compensating y
   // here would fight it between scroll events and produce visible shaking.
-  document.documentElement.classList.toggle('clouds-moving', inFlight);
-  map.style.top = (rootScroll && !inFlight ? (name === 'village' ? geometry.villageStart : 0) : -localScroll) + 'px';
+  map.style.top = -localScroll + 'px';
   overlay.hidden = !inFlight;
   overlay.dataset.phase = returnMotion ? 'returning' : !inFlight ? 'idle' : progress < .48 ? 'closing' : progress > .52 ? 'opening' : 'covered';
   overlay.dataset.progress = progress.toFixed(4);
@@ -201,7 +166,6 @@ function renderScroll() {
   }
   // Keep the map fully opaque and stable; swap it only under opaque clouds.
   map.style.opacity = '1';
-  if (rootScroll) renderBrowserLayers(y);
 
 }
 async function startAutoFlight(destination) {
@@ -307,9 +271,6 @@ function cancelCloudReturn() {
   cloudsResting = false;
   renderScroll();
 }
-window.addEventListener('resize', () => {
-  if (geometry) preview.layout({scale:geometry.scale, firstLayout:false});
-});
 viewport.addEventListener('wheel', cancelCloudReturn, {passive:true});
 viewport.addEventListener('pointerdown', event => {
   if (autoFlight) return;
@@ -349,11 +310,8 @@ preview.layout = ({scale, firstLayout}) => {
   if (old && old.scale === scale && old.height === height && old.width === viewport.clientWidth) return;
   const flight = height * 1.8;
   geometry = {scale, width:viewport.clientWidth, height, iceRange, villageRange, flight, villageStart: iceRange + flight};
-  document.querySelector('.map-stage').style.height = height + 'px';
-  document.documentElement.style.setProperty('--map-stage-height', height + 'px');
   space.style.height = (iceRange + flight + villageRange + height) + 'px';
   space.style.setProperty('--map-height', space.style.height);
-  if (rootScroll) renderBrowserLayers(viewport.scrollTop);
   if (firstLayout || !old) {
     settledLocation = currentLevel > 12 ? 'ice' : 'village';
     viewport.scrollTop = targetForLevel(currentLevel);
