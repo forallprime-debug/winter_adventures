@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const source = (await readFile(new URL('../levels.js', import.meta.url), 'utf8')).replace(/^import[^\n]+\n/, '');
 
-function mapHarness({scores = Array(12).fill(0), reducedMotion = false} = {}) {
+function mapHarness({scores = Array(12).fill(0), reducedMotion = false, preview} = {}) {
   class Element {
     style = {setProperty() {}};
     dataset = {};
@@ -41,7 +41,7 @@ function mapHarness({scores = Array(12).fill(0), reducedMotion = false} = {}) {
       button.parts = Object.fromEntries(['.ice', '.level-number', '.level-stars', '.level-lock'].map(s => [s, new Element()]));
       return button;
     }},
-    window: {addEventListener() {}},
+    window: {addEventListener() {}, WinterMapPreview: preview},
     localStorage: {getItem: () => JSON.stringify({scores, current: 11})},
     matchMedia: () => reduced,
     ResizeObserver: class {observe() {}},
@@ -105,4 +105,16 @@ test('Fixed Play action launches the character level and hides with gameplay', (
   get('#play-current').click();
   assert.deepEqual(starts,[3]);
   assert.equal(get('#map-actions').hidden,true);
+});
+
+
+test('Published 28-level map preserves the original twelve levels of progress', () => {
+  const preview = {points: Array.from({length: 28}, (_, i) => [100, 900 - i * 30])};
+  const {buttons, get, starts} = mapHarness({scores: [...Array(12)].map((_, i) => i < 11 ? 3 : 0), preview});
+  assert.equal(buttons.length, 28);
+  assert.equal(buttons[10].dataset.state, 'done');
+  assert.equal(buttons[11].dataset.state, 'current');
+  assert.equal(buttons[12].attrs['aria-disabled'], 'true');
+  get('#play-current').click();
+  assert.deepEqual(starts, [12]);
 });

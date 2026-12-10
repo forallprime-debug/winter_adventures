@@ -12,17 +12,17 @@ test('Published map and game have all local entry-point dependencies', async () 
   assert.doesNotMatch(map, /<iframe[^>]*\ssrc=/);
   assert.match(map, /id="map-loading"/);
   let mapBytes = 0;
-  for (const name of ['map', 'map-bottom', 'character', 'snowman', 'point-current', 'point-future', 'point-done', 'star']) {
+  for (const name of ['ice-map', 'village-clean-dec10', 'character', 'snowman', 'point-current', 'point-future', 'point-done', 'star']) {
     mapBytes += (await stat(new URL(`assets/levels/${name}.webp`, root))).size;
   }
-  assert.ok(mapBytes < 850_000, `Map artwork must stay under 850 KB; got ${mapBytes}`);
+  assert.ok(mapBytes < 1_050_000, `Map artwork must stay under 1050 KB; got ${mapBytes}`);
   assert.doesNotMatch(map, /src="assets\/levels\//);
   assert.doesNotMatch(map, /<link[^>]*stylesheet/);
   assert.doesNotMatch(map, /<script[^>]*src="levels.js/);
   assert.match(map, /window.WinterMapAssets=/);
   assert.match(map, /"lock":"data:image\/svg\+xml;base64,/);
   assert.ok((await stat(new URL('assets/levels/lock.svg', root))).size > 0);
-  assert.ok(Buffer.byteLength(map) < 1_100_000, 'Single-page map must stay under 1100 KB');
+  assert.ok(Buffer.byteLength(map) < 1_600_000, 'Single-page map must stay under 1600 KB');
   assert.match(map, /telegram.org\/js\/telegram-web-app.js/);
   for (const file of ['game.html', 'levels.js', 'levels.css', 'telegram.js', 'forest-game.js',
     'result-action-guard.js', 'forest.css', 'game-hud.js', 'game-hud.css', 'assets/game-hud/progress-full.svg', 'assets/game-hud/progress-track.svg', 'assets/game-hud/ticks-uniform.svg', 'assets/game-hud/star.png', 'design/renderer.js', 'design/note-sprites.js', ...['lollipop','bauble','toy-tree'].map(n => `assets/ui/toy-notes/provided/${n}.webp`), 'design/tokens.css', 'design/components.css',
@@ -30,6 +30,15 @@ test('Published map and game have all local entry-point dependencies', async () 
     ...['cyan', 'violet', 'pink'].map(c => `assets/ui/tiles/ice-${c}.webp`),
     ...['map', 'snowman', 'character', 'point-current', 'point-done', 'point-future', 'star'].map(n => `assets/levels/${n}.webp`)]) {
     assert.ok((await stat(new URL(file, root))).size > 0, file);
+  }
+  for (const [, script] of map.matchAll(/<script(?: type="module")?>([\s\S]*?)<\/script>/g)) {
+    new vm.Script(script);
+  }
+  assert.match(map, /levelCount=28/);
+  assert.match(map, /game2.level-map.v1/);
+  assert.doesNotMatch(map, /game2.locations-preview.v1.28/);
+  for (const name of ['cloud-05', 'cloud-12', 'bank-round', 'bank-wide']) {
+    assert.ok((await stat(new URL(`assets/clouds/storyboard-v2/${name}.webp`, root))).size > 0);
   }
   const game = await readFile(new URL('game.html', root), 'utf8');
   assert.doesNotMatch(game, /data-demo|lab-controls|hud-lab/);

@@ -2,8 +2,10 @@ import {setTelegramBack, bindButtonHaptics} from './telegram.js?v=all-haptics-1'
 window.addEventListener('keydown',event=>{if(event.key==='Tab')document.documentElement.classList.add('keyboard-navigation')},true);
 window.addEventListener('pointerdown',()=>document.documentElement.classList.remove('keyboard-navigation'),true);
 bindButtonHaptics();
+document.querySelector('.map-snow').innerHTML = Array.from({length: 48}, (_, i) =>
+  `<i style="--i:${i}"></i>`).join('');
 // Coordinates from Figma Start (80:2622), with the full map's 200px top restored.
-const points = [[74,704],[89,628],[61,554],[137,509],[207,444],[177,360],
+const points = window.WinterMapPreview?.points || [[74,704],[89,628],[61,554],[137,509],[207,444],[177,360],
   [103,315],[28,277],[41,195],[127,160],[209,119],[202,30]];
 const viewport = document.querySelector('.map-viewport');
 const space = document.querySelector('.map-space');
@@ -14,15 +16,18 @@ const group = document.querySelector('#level-points');
 group.setAttribute('aria-busy', 'false');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let assetAttempt = 0;
-const mapAsset = name => window.WinterMapAssets?.[name] || `assets/levels/${name}.${name === 'lock' ? 'svg' : 'webp'}${assetAttempt ? `?retry=${assetAttempt}` : name === 'map-bottom' ? '?v=details-1' : name === 'point-current' ? '?v=orange-1' : ''}`;
-const progressKey = 'game2.level-map.v1';
-let scores = Array(12).fill(0);
+const mapAsset = name => window.WinterMapPreview?.assets?.[name] || window.WinterMapAssets?.[name] || `assets/levels/${name}.${name === 'lock' ? 'svg' : 'webp'}${assetAttempt ? `?retry=${assetAttempt}` : name === 'map-bottom' ? '?v=details-1' : name === 'point-current' ? '?v=orange-1' : ''}`;
+const progressKey = window.WinterMapPreview?.progressKey || 'game2.level-map.v1';
+let scores = Array(points.length).fill(0);
 let current = 0;
 try {
   const saved = JSON.parse(localStorage.getItem(progressKey));
-  if (saved && Array.isArray(saved.scores) && saved.scores.length === 12) {
-    scores = saved.scores.map(n => Number.isInteger(n) && n >= 0 && n <= 3 ? n : 0);
-    current = Number.isInteger(saved.current) && saved.current >= 0 && saved.current < 12 ? saved.current : 0;
+  if (saved && Array.isArray(saved.scores) && saved.scores.length > 0 && saved.scores.length <= points.length) {
+    scores = Array.from({length: points.length}, (_, index) => {
+      const n = saved.scores[index];
+      return Number.isInteger(n) && n >= 0 && n <= 3 ? n : 0;
+    });
+    current = Number.isInteger(saved.current) && saved.current >= 0 && saved.current < points.length ? saved.current : 0;
   }
 } catch {}
 // Only a contiguous sequence of completed levels unlocks the next one.
@@ -74,7 +79,8 @@ function render() {
     else button.removeAttribute('aria-current');
   });
   playCurrent.setAttribute('aria-label', `Играть: уровень ${current + 1}`);
-  status.textContent = `Текущий уровень ${current + 1} из 12`;
+  status.textContent = `Текущий уровень ${current + 1} из ${points.length}`;
+  window.WinterMapPreview?.onCurrent?.(current + 1);
 }
 
 function characterPosition(index) {
@@ -83,10 +89,16 @@ function characterPosition(index) {
 }
 
 function revealCurrent(behavior = 'smooth') {
-  const top = (points[current][1] + 119) * scale;
-  const bottom = (points[current][1] + 276) * scale;
-  if (top < viewport.scrollTop + 24 || bottom > viewport.scrollTop + viewport.clientHeight - 110 * scale - 24) {
-    viewport.scrollTo({top: (top + bottom - viewport.clientHeight + 110 * scale) / 2, behavior});
+  if (window.WinterMapPreview?.revealCurrent) {
+    window.WinterMapPreview.revealCurrent(behavior);
+    return;
+  }
+  const viewOffset = window.WinterMapPreview?.offsetY?.() || 0;
+  const top = (points[current][1] + 119 - viewOffset) * scale;
+  const bottom = (points[current][1] + 276 - viewOffset) * scale;
+  const visibleHeight = playCurrent.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+  if (top < viewport.scrollTop + 24 || bottom > viewport.scrollTop + visibleHeight - 24) {
+    viewport.scrollTo({top: (top + bottom - visibleHeight) / 2, behavior});
   }
 }
 
@@ -163,17 +175,23 @@ new ResizeObserver(() => {
   const previousScale = scale;
   const mapScroll = viewport.scrollTop / previousScale;
   const firstLayout = !space.style.height;
-  scale = viewport.clientWidth / 360;
+  scale = viewport.clientWidth / map.offsetWidth;
+  const mapHeight = map.offsetHeight * scale;
   map.style.setProperty('--map-scale', scale);
-  space.style.height = `${1120 * scale}px`;
+  if (window.WinterMapPreview?.layout) {
+    window.WinterMapPreview.layout({scale, firstLayout});
+    return;
+  }
+  space.style.setProperty('--map-height', `${mapHeight}px`);
+  space.style.height = `${mapHeight}px`;
   // Open slightly above the previous scroll position, bringing the lower points closer to Play.
-  const initialScroll = Math.max(0, (points[current][1] + 200) * scale - viewport.clientHeight * .7);
-  const maxScroll = Math.max(0, 1120 * scale - viewport.clientHeight);
+  const initialScroll = Math.max(0, (points[current][1] + 200 - (window.WinterMapPreview?.offsetY?.() || 0)) * scale - viewport.clientHeight * .7);
+  const maxScroll = Math.max(0, mapHeight - viewport.clientHeight);
   viewport.scrollTop = firstLayout ? Math.max(0, Math.min(initialScroll, maxScroll) - 24 * scale) : mapScroll * scale;
 }).observe(viewport);
 
 // Load the map before spending bandwidth on the game's music and textures.
-const mapAssets = ['map', 'map-bottom', 'play-button-lime', 'character', 'snowman', 'point-current', 'point-future', 'point-done', 'star', 'star-idle', 'lock'];
+const mapAssets = ['map-details', 'map-bottom', 'play-button-lime', 'character', 'snowman', 'point-current', 'point-future', 'point-done', 'star', 'star-idle', 'lock'];
 let loadingMap = false;
 async function loadMap() {
   if (loadingMap) return;
@@ -203,7 +221,7 @@ async function loadMap() {
       image.onerror = () => { clearTimeout(timer); reject(new Error('image')); };
       image.src = mapAsset(name);
     })));
-    document.querySelector('.map-background img').src = mapAsset('map');
+    document.querySelector('.map-background img').src = mapAsset('map-details');
     document.querySelector('.map-bottom img').src = mapAsset('map-bottom');
     document.querySelector('.snowman').src = mapAsset('snowman');
     character.src = mapAsset('character');
