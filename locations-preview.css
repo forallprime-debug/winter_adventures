@@ -26,3 +26,7 @@ body[data-location=ice] .map-scene { transform: none; }
    The browser pins this viewport-sized stage; JS moves only its artwork. */
 .map-stage { position: sticky; top: 0; height: var(--app-height, 100dvh); overflow: hidden; }
 .location-frame .level-map { will-change: top; }
+
+/* Safari/WebView must use the actual scroll viewport as the sticky container. */
+.location-frame .map-space { overflow: visible; }
+.map-stage { contain: layout paint; }

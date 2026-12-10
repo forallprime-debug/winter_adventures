@@ -9,7 +9,7 @@ const render = code.slice(code.indexOf('function renderScroll()'), code.indexOf(
 // Artwork must remain pinned regardless of pending wheel/touch inertia.
 for (const [progress, top] of [[.3, 0], [.7, -500]]) {
   test(`Cloud flight ${progress}: native scroll cannot shake the pinned artwork`, () => {
-    const context = vm.createContext({frame:0, geometry:{villageStart:1000,iceRange:500},
+    const context = vm.createContext({frame:0, geometry:{villageStart:1000,iceRange:500,villageRange:700},
       viewport:{scrollTop:800}, autoFlight:{progress,scrollTop:800}, returnMotion:null,
       settledLocation:'village', cloudOffset:0, cloudsResting:false, visibleProgress:0,
       PULL_FORWARD:.25,PULL_BACK:.75, active:'village', document:{body:{dataset:{}}},
@@ -23,3 +23,17 @@ for (const [progress, top] of [[.3, 0], [.7, -500]]) {
     }
   });
 }
+
+
+test('First location clamps overscroll before blank space can be painted', () => {
+  const context = vm.createContext({frame:0, geometry:{villageStart:1000,iceRange:500,villageRange:700},
+    viewport:{scrollTop:3000}, autoFlight:null, returnMotion:null,
+    settledLocation:'village', cloudOffset:0, cloudsResting:true, visibleProgress:0,
+    PULL_FORWARD:.25,PULL_BACK:.75, active:'village', document:{body:{dataset:{}}},
+    map:{style:{}},overlay:{dataset:{}},cover:{style:{}},reducedMotion:{matches:false},
+    isAtCloudEdge:()=>false,smooth:()=>0,renderClouds(){}});
+  vm.runInContext(render, context);
+  vm.runInContext('renderScroll()', context);
+  assert.equal(context.viewport.scrollTop,1700);
+  assert.equal(context.map.style.top,'-700px');
+});

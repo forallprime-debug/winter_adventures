@@ -132,7 +132,11 @@ function cloudOffsetWeight(y) {
 function renderScroll() {
   frame = 0;
   if (!geometry) return;
-  const y = autoFlight?.scrollTop ?? viewport.scrollTop;
+  const maxScroll = geometry.villageStart + geometry.villageRange;
+  // Clamp both the gesture and the painted map: WebView rubber-banding and
+  // transformed descendants must never expose space below the first location.
+  if (!autoFlight && !returnMotion && viewport.scrollTop > maxScroll) viewport.scrollTop = maxScroll;
+  const y = autoFlight?.scrollTop ?? Math.max(0, Math.min(maxScroll, viewport.scrollTop));
   const restingProgress = settledLocation === 'village' ? 0 : 1;
   // Never let a cancelled gesture's offset reveal clouds elsewhere on the map.
   const atEdge = isAtCloudEdge(y);
@@ -150,8 +154,8 @@ function renderScroll() {
   active = name;
   document.body.dataset.location = name;
   const localScroll = returnMotion?.mapScroll ?? (name === 'village'
-    ? Math.max(0, y - geometry.villageStart)
-    : Math.min(y, geometry.iceRange));
+    ? Math.max(0, Math.min(geometry.villageRange, y - geometry.villageStart))
+    : Math.max(0, Math.min(y, geometry.iceRange)));
   // The sticky stage handles native scroll on the compositor. Compensating y
   // here would fight it between scroll events and produce visible shaking.
   map.style.top = -localScroll + 'px';
@@ -310,6 +314,7 @@ preview.layout = ({scale, firstLayout}) => {
   if (old && old.scale === scale && old.height === height && old.width === viewport.clientWidth) return;
   const flight = height * 1.8;
   geometry = {scale, width:viewport.clientWidth, height, iceRange, villageRange, flight, villageStart: iceRange + flight};
+  document.querySelector('.map-stage').style.height = height + 'px';
   space.style.height = (iceRange + flight + villageRange + height) + 'px';
   space.style.setProperty('--map-height', space.style.height);
   if (firstLayout || !old) {
