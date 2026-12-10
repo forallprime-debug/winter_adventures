@@ -33,10 +33,10 @@ body[data-location=ice] .map-scene { transform: none; }
 
 /* Root scrolling lets Safari draw the map behind its own translucent toolbars.
    Safe-area padding belongs to controls, never to the artwork. */
-html.browser-map { height: auto; min-height: 100%; overflow: visible; background: transparent; }
+html.browser-map { height: auto; min-height: 100%; overflow: visible; background: #102b53; }
 .browser-map body {
   position: relative; height: auto; min-height: 100%; overflow: visible;
-  background: #102b53 var(--browser-map-art, none) center var(--browser-map-origin, 0px) / var(--browser-map-width, 100%) auto repeat-y;
+  background: #102b53;
 }
 .browser-map .location-frame { height: auto; overflow: visible; isolation: auto; }
 .browser-map .map-viewport { height: auto; overflow: visible; background: transparent; overscroll-behavior-y: none; }
@@ -52,11 +52,9 @@ html.browser-map { height: auto; min-height: 100%; overflow: visible; background
 }
 .browser-map.clouds-moving .map-stage { height: var(--map-stage-height) !important; }
 
-/* No viewport-constrained decorative layer in browser mode: these document
-   layers follow the visible window through one shared offset. */
+/* Decorative layers follow document scrolling; Play is pinned by CSS only. */
 .browser-map .map-actions {
-  position: absolute; bottom: auto;
-  top: calc(var(--map-screen-y, 0px) + var(--map-stage-height, 100dvh) - var(--map-actions-height, 110px));
+  position: fixed; bottom: 0; top: auto;
 }
 .browser-map .location-transition {
   position: absolute; top: var(--map-screen-y, 0px); bottom: auto;

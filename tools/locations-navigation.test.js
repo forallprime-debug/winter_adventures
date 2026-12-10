@@ -14,7 +14,7 @@ for (const [progress, top] of [[.3, 0], [.7, -500]]) {
       settledLocation:'village', cloudOffset:0, cloudsResting:false, visibleProgress:0,
       PULL_FORWARD:.25,PULL_BACK:.75, active:'village', document:{body:{dataset:{}},documentElement:{classList:{toggle(){}}}},
       map:{style:{}},overlay:{dataset:{}},cover:{style:{}},reducedMotion:{matches:false},
-      isAtCloudEdge:()=>true,smooth:()=>0,renderClouds(){},renderBrowserSurface(){}});
+      isAtCloudEdge:()=>true,smooth:()=>0,renderClouds(){},renderBrowserLayers(){}});
     vm.runInContext(render, context);
     for (const y of [800, 700, 450, 900]) {
       context.viewport.scrollTop=y;
@@ -31,7 +31,7 @@ test('First location clamps overscroll before blank space can be painted', () =>
     settledLocation:'village', cloudOffset:0, cloudsResting:true, visibleProgress:0,
     PULL_FORWARD:.25,PULL_BACK:.75, active:'village', document:{body:{dataset:{}},documentElement:{classList:{toggle(){}}}},
     map:{style:{}},overlay:{dataset:{}},cover:{style:{}},reducedMotion:{matches:false},
-    isAtCloudEdge:()=>false,smooth:()=>0,renderClouds(){},renderBrowserSurface(){}});
+    isAtCloudEdge:()=>false,smooth:()=>0,renderClouds(){},renderBrowserLayers(){}});
   vm.runInContext(render, context);
   vm.runInContext('renderScroll()', context);
   assert.equal(context.viewport.scrollTop,1700);
@@ -61,7 +61,7 @@ test('Idle browser map stays at its document origin rather than a sticky viewpor
     cloudOffset:0,cloudsResting:true,visibleProgress:0,PULL_FORWARD:.25,PULL_BACK:.75,active:'village',
     document:{body:{dataset:{}},documentElement:{classList:{toggle(){}}}},map:{style:{}},
     overlay:{dataset:{}},cover:{style:{}},reducedMotion:{matches:false},
-    isAtCloudEdge:()=>false,smooth:()=>0,renderClouds(){},renderBrowserSurface(){}});
+    isAtCloudEdge:()=>false,smooth:()=>0,renderClouds(){},renderBrowserLayers(){}});
   vm.runInContext(render,context);
   for(const scroll of [1100,1300,1700]) {
     context.viewport.scrollTop=scroll;
@@ -71,18 +71,13 @@ test('Idle browser map stays at its document origin rather than a sticky viewpor
 });
 
 
-test('Browser canvas uses the current map image and changes only when location or geometry changes', () => {
+test('Document scrolling only moves decorative layers, never Play or the page background', () => {
   const values={},snow={style:{}};
-  const context=vm.createContext({document:{body:{style:{setProperty:(k,v)=>{values[k]=v}}},querySelector:selector=>selector==='#map-actions'?{getBoundingClientRect:()=>({height:110})}:snow},
-    preview:{assets:{'map-bottom':'village.webp','map-details':'ice.webp'}},
-    geometry:{width:390,villageStart:1200}});
-  vm.runInContext(code.slice(code.indexOf("let browserSurfaceKey"),code.indexOf('function renderScroll()')),context);
-  vm.runInContext("renderBrowserSurface('village',1500)",context);
-  assert.equal(values['--browser-map-art'],'url("village.webp")');
-  assert.equal(values['--browser-map-origin'],'1200px');
-  assert.equal(snow.style.top,'1500px');
-  vm.runInContext("renderBrowserSurface('ice',300)",context);
-  assert.equal(values['--browser-map-art'],'url("ice.webp")');
-  assert.equal(values['--browser-map-origin'],'0px');
-  assert.equal(snow.style.top,'300px');
+  const context=vm.createContext({document:{body:{style:{setProperty:(k,v)=>{values[k]=v}}},querySelector:()=>snow}});
+  vm.runInContext(code.slice(code.indexOf("const snowfall ="),code.indexOf('function renderScroll()')),context);
+  for(const y of [0,300,1500]) {
+    vm.runInContext(`renderBrowserLayers(${y})`,context);
+    assert.equal(snow.style.top,y+'px');
+    assert.deepEqual(Object.keys(values),['--map-screen-y']);
+  }
 });
