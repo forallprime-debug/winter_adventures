@@ -37,3 +37,18 @@ test('First location clamps overscroll before blank space can be painted', () =>
   assert.equal(context.viewport.scrollTop,1700);
   assert.equal(context.map.style.top,'-700px');
 });
+
+test('Browser mode scrolls the document while keeping map controls viewport-relative', () => {
+  const element = {clientWidth:390, getBoundingClientRect:()=>({left:0,top:-200})};
+  const root = {scrollHeight:4000,classList:{toggle(){}}};
+  const win = {innerHeight:844,scrollY:200,WinterMapPreview:{},scrollTo(options){this.scrollY=options.top;}};
+  const context = vm.createContext({window:win, location:{hash:''}, document:{documentElement:root,querySelector:()=>element}});
+  vm.runInContext(code.slice(0,code.indexOf("const map =")),context);
+  const viewport=win.WinterMapPreview.viewport;
+  assert.equal(viewport.element,element);
+  assert.equal(viewport.scrollTop,200);
+  assert.equal(viewport.clientHeight,844);
+  assert.equal(viewport.getBoundingClientRect().top,0);
+  viewport.scrollTop=700;
+  assert.equal(win.scrollY,700);
+});

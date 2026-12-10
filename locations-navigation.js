@@ -1,4 +1,28 @@
-const viewport = document.querySelector('.map-viewport');
+const mapViewport = document.querySelector('.map-viewport');
+// Safari extends root-scrolled artwork beneath its translucent browser chrome.
+// A nested overflow scroller instead leaves the document's solid background there.
+const inTelegram = Boolean(window.Telegram?.WebApp?.initData) || /(?:^|[&#])tgWebAppData=/.test(location.hash);
+const rootScroll = !inTelegram;
+document.documentElement.classList.toggle('browser-map', rootScroll);
+const viewport = rootScroll ? new Proxy(mapViewport, {
+  get(target, key) {
+    if (key === 'element') return target;
+    if (key === 'scrollTop') return window.scrollY;
+    if (key === 'scrollHeight') return document.documentElement.scrollHeight;
+    if (key === 'clientHeight') return window.innerHeight;
+    if (key === 'scrollTo') return options => window.scrollTo(options);
+    if (key === 'getBoundingClientRect') return () => ({top:0, left:target.getBoundingClientRect().left, height:window.innerHeight, width:target.clientWidth});
+    if (key === 'addEventListener') return (type, callback, options) =>
+      (type === 'scroll' ? window : target).addEventListener(type, callback, options);
+    const value = Reflect.get(target, key, target);
+    return typeof value === 'function' ? value.bind(target) : value;
+  },
+  set(target, key, value) {
+    if (key === 'scrollTop') { window.scrollTo({top:value, behavior:'instant'}); return true; }
+    return Reflect.set(target, key, value, target);
+  },
+}) : mapViewport;
+window.WinterMapPreview.viewport = viewport;
 const map = document.querySelector('.level-map');
 const space = document.querySelector('.map-space');
 const overlay = document.querySelector('.location-transition');
@@ -275,6 +299,9 @@ function cancelCloudReturn() {
   cloudsResting = false;
   renderScroll();
 }
+window.addEventListener('resize', () => {
+  if (geometry) preview.layout({scale:geometry.scale, firstLayout:false});
+});
 viewport.addEventListener('wheel', cancelCloudReturn, {passive:true});
 viewport.addEventListener('pointerdown', event => {
   if (autoFlight) return;

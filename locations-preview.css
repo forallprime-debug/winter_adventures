@@ -30,3 +30,14 @@ body[data-location=ice] .map-scene { transform: none; }
 /* Safari/WebView must use the actual scroll viewport as the sticky container. */
 .location-frame .map-space { overflow: visible; }
 .map-stage { contain: layout paint; }
+
+/* Root scrolling lets Safari draw the map behind its own translucent toolbars.
+   Safe-area padding belongs to controls, never to the artwork. */
+html.browser-map { height: auto; min-height: 100%; overflow: visible; background: #e5efff; }
+.browser-map body { height: auto; min-height: 100%; overflow: visible; background: transparent; }
+.browser-map .location-frame { height: auto; overflow: visible; isolation: auto; }
+.browser-map .map-viewport { height: auto; overflow: visible; background: transparent; overscroll-behavior-y: none; }
+.browser-map .map-actions { background: transparent; }
+.browser-map .map-snow { height: 100lvh; }
+.browser-map { scrollbar-width: none; }
+.browser-map::-webkit-scrollbar { display: none; }

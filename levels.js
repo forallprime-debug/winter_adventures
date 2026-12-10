@@ -7,7 +7,7 @@ document.querySelector('.map-snow').innerHTML = Array.from({length: 48}, (_, i) 
 // Coordinates from Figma Start (80:2622), with the full map's 200px top restored.
 const points = window.WinterMapPreview?.points || [[74,704],[89,628],[61,554],[137,509],[207,444],[177,360],
   [103,315],[28,277],[41,195],[127,160],[209,119],[202,30]];
-const viewport = document.querySelector('.map-viewport');
+const viewport = window.WinterMapPreview?.viewport || document.querySelector('.map-viewport');
 const space = document.querySelector('.map-space');
 const map = document.querySelector('.level-map');
 const character = document.querySelector('#character');
@@ -188,7 +188,7 @@ new ResizeObserver(() => {
   const initialScroll = Math.max(0, (points[current][1] + 200 - (window.WinterMapPreview?.offsetY?.() || 0)) * scale - viewport.clientHeight * .7);
   const maxScroll = Math.max(0, mapHeight - viewport.clientHeight);
   viewport.scrollTop = firstLayout ? Math.max(0, Math.min(initialScroll, maxScroll) - 24 * scale) : mapScroll * scale;
-}).observe(viewport);
+}).observe(viewport.element || viewport);
 
 // Load the map before spending bandwidth on the game's music and textures.
 const mapAssets = ['map-details', 'map-bottom', 'play-button-lime', 'character', 'snowman', 'point-current', 'point-future', 'point-done', 'star', 'star-idle', 'lock'];
